@@ -1,4 +1,5 @@
-import { createContext, useContext } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, useContext, useEffect, useState } from 'react';
 
 type FavoritesContextValue = {
   favoriteIds: string[];
@@ -9,11 +10,36 @@ type FavoritesContextValue = {
 const FavoritesContext = createContext<FavoritesContextValue | null>(null);
 
 export function FavoritesProvider({ children }: { children: React.ReactNode }) {
-  // TODO(Max, Sprint 2): replace these stubs with real state + AsyncStorage
+ 
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    AsyncStorage.getItem('favorites').then((saved) => {
+      if (saved) {
+        setFavoriteIds(JSON.parse(saved));
+      }
+    });
+  }, []);
+
+  function isFavorite(id: string) {
+    return favoriteIds.includes(id);
+  }
+
+  function toggleFavorite(id: string) {
+    let next: string[];
+    if (isFavorite(id)) {
+      next = favoriteIds.filter((favId) => favId !== id);
+    } else {
+      next = [...favoriteIds, id];
+    }
+    setFavoriteIds(next);
+    AsyncStorage.setItem('favorites', JSON.stringify(next));
+  }
+  
   const value: FavoritesContextValue = {
-    favoriteIds: [],
-    isFavorite: () => false,
-    toggleFavorite: () => {},
+    favoriteIds,
+    isFavorite,
+    toggleFavorite,
   };
 
   return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
