@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { ThemedTextInput } from '@/components/themed-text-input';
 import {
   CUISINES,
   type Cuisine,
@@ -145,7 +146,7 @@ export function RestaurantForm({ initialValues, submitLabel = 'Save', onSubmit }
     <View style={styles.container}>
       <View style={styles.field}>
         <ThemedText type="smallBold">Name</ThemedText>
-        <TextInput
+        <ThemedTextInput
           style={[styles.input, errors.name && styles.inputError]}
           value={name}
           onChangeText={setName}
@@ -201,7 +202,7 @@ export function RestaurantForm({ initialValues, submitLabel = 'Save', onSubmit }
 
       <View style={styles.field}>
         <ThemedText type="smallBold">Neighborhood</ThemedText>
-        <TextInput
+        <ThemedTextInput
           style={[styles.input, errors.neighborhood && styles.inputError]}
           value={neighborhood}
           onChangeText={setNeighborhood}
@@ -212,7 +213,7 @@ export function RestaurantForm({ initialValues, submitLabel = 'Save', onSubmit }
 
       <View style={styles.field}>
         <ThemedText type="smallBold">Address</ThemedText>
-        <TextInput
+        <ThemedTextInput
           style={[styles.input, errors.address && styles.inputError]}
           value={address}
           onChangeText={setAddress}
@@ -223,7 +224,7 @@ export function RestaurantForm({ initialValues, submitLabel = 'Save', onSubmit }
 
       <View style={styles.field}>
         <ThemedText type="smallBold">Menu highlights (comma-separated)</ThemedText>
-        <TextInput
+        <ThemedTextInput
           style={[styles.input, errors.menuHighlights && styles.inputError]}
           value={menuHighlights}
           onChangeText={setMenuHighlights}
@@ -234,7 +235,7 @@ export function RestaurantForm({ initialValues, submitLabel = 'Save', onSubmit }
 
       <View style={styles.field}>
         <ThemedText type="smallBold">Description</ThemedText>
-        <TextInput
+        <ThemedTextInput
           style={[styles.input, styles.multiline, errors.description && styles.inputError]}
           value={description}
           onChangeText={setDescription}
@@ -247,7 +248,7 @@ export function RestaurantForm({ initialValues, submitLabel = 'Save', onSubmit }
 
       <View style={styles.field}>
         <ThemedText type="smallBold">Image URL (optional)</ThemedText>
-        <TextInput
+        <ThemedTextInput
           style={[styles.input, errors.imageUrl && styles.inputError]}
           value={imageUrl}
           onChangeText={setImageUrl}
@@ -279,7 +280,6 @@ const styles = StyleSheet.create({
   },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
