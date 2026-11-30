@@ -176,6 +176,9 @@ export function RestaurantForm({ initialValues, submitLabel = 'Save', onSubmit, 
         description: description.trim(),
         imageUrl: resolveImageUrl(imageUrl),
       });
+    } catch (e) {
+      // e.g. the server is down. The screen's router.back() never ran, so the user's edits are kept.
+      Alert.alert('Could not save', e instanceof Error ? e.message : 'Something went wrong.');
     } finally {
       setSubmitting(false);
     }
