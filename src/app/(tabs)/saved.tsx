@@ -1,22 +1,19 @@
-import { StyleSheet, View } from 'react-native';
+import { RestaurantList } from '@/components/RestaurantList';
+import { useFavorites } from '@/context/FavoritesContext';
+import { useRestaurants } from '@/hooks/useRestaurants';
 
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-
-// TODO(Max, Sprint 2): show favorited restaurants
 export default function SavedScreen() {
+  const { restaurants, loading, refetch } = useRestaurants();
+  const { isFavorite } = useFavorites();
+
+  const saved = restaurants.filter((restaurant) => isFavorite(restaurant.id));
+
   return (
-    <View style={styles.container}>
-      <ThemedText themeColor="textSecondary">Your saved restaurants will show up here.</ThemedText>
-    </View>
+    <RestaurantList
+      restaurants={saved}
+      refreshing={loading}
+      onRefresh={refetch}
+      emptyMessage="Nothing saved yet"
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.four,
-  },
-});

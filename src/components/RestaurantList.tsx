@@ -9,10 +9,11 @@ type Props = {
   restaurants: Restaurant[];
   refreshing?: boolean;
   onRefresh?: () => void;
+  emptyMessage?: string;
 };
 
 // TODO(Max, Sprint 1): replace with a FlatList (pull-to-refresh, empty state)
-export function RestaurantList({ restaurants, refreshing, onRefresh }: Props) {
+export function RestaurantList({ restaurants, refreshing, onRefresh, emptyMessage = 'No restaurants found!' }: Props) {
   return (
     <FlatList
       data={restaurants}
@@ -21,7 +22,7 @@ export function RestaurantList({ restaurants, refreshing, onRefresh }: Props) {
       contentContainerStyle={styles.container}
       refreshing={refreshing}
       onRefresh={onRefresh}
-      ListEmptyComponent={<ThemedText>No restaurants found!</ThemedText>}
+      ListEmptyComponent={<ThemedText>{emptyMessage}</ThemedText>}
       />
   );
 }
