@@ -66,6 +66,7 @@ export default function EditRestaurantScreen() {
           initialValues={initialValues}
           submitLabel="Save changes"
           onSubmit={handleSubmit}
+          onCancel={() => router.back()}
         />
       </ScrollView>
     </KeyboardAvoidingView>

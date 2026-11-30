@@ -21,7 +21,11 @@ export default function AddRestaurantScreen() {
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive">
-        <RestaurantForm submitLabel="Add restaurant" onSubmit={handleSubmit} />
+        <RestaurantForm
+          submitLabel="Add restaurant"
+          onSubmit={handleSubmit}
+          onCancel={() => router.back()}
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   );
