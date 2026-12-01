@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedTextInput } from '@/components/themed-text-input';
+import { useTheme } from '@/hooks/use-theme';
 import {
   CUISINES,
   type Cuisine,
@@ -79,10 +80,30 @@ export function validate(values: FormValues): FormErrors {
   return errors;
 }
 
+// Turns a saved restaurant (or nothing, when adding) into the form's starting values.
+function toFormValues(initialValues?: NewRestaurant): FormValues {
+  return {
+    name: initialValues?.name ?? '',
+    cuisine: initialValues?.cuisine ?? null,
+    priceLevel: initialValues?.priceLevel ?? null,
+    neighborhood: initialValues?.neighborhood ?? '',
+    address: initialValues?.address ?? '',
+    menuHighlights: initialValues?.menuHighlights.join(', ') ?? '',
+    description: initialValues?.description ?? '',
+    imageUrl: initialValues?.imageUrl ?? '',
+  };
+}
+
+function hasChanges(values: FormValues, initial: FormValues): boolean {
+  return (Object.keys(initial) as (keyof FormValues)[]).some((key) => values[key] !== initial[key]);
+}
+
 type Props = {
   initialValues?: NewRestaurant;
   submitLabel?: string;
   onSubmit: (values: NewRestaurant) => void | Promise<void>;
+  // When provided, a Cancel button is shown. It asks before discarding unsaved changes.
+  onCancel?: () => void;
 };
 
 function FieldError({ message }: { message?: string }) {
@@ -90,19 +111,20 @@ function FieldError({ message }: { message?: string }) {
   return <Text style={styles.error}>{message}</Text>;
 }
 
-export function RestaurantForm({ initialValues, submitLabel = 'Save', onSubmit }: Props) {
-  const [name, setName] = useState(initialValues?.name ?? '');
-  const [cuisine, setCuisine] = useState<Cuisine | null>(initialValues?.cuisine ?? null);
-  const [priceLevel, setPriceLevel] = useState<PriceLevel | null>(
-    initialValues?.priceLevel ?? null
-  );
-  const [neighborhood, setNeighborhood] = useState(initialValues?.neighborhood ?? '');
-  const [address, setAddress] = useState(initialValues?.address ?? '');
-  const [menuHighlights, setMenuHighlights] = useState(
-    initialValues?.menuHighlights.join(', ') ?? ''
-  );
-  const [description, setDescription] = useState(initialValues?.description ?? '');
-  const [imageUrl, setImageUrl] = useState(initialValues?.imageUrl ?? '');
+export function RestaurantForm({ initialValues, submitLabel = 'Save', onSubmit, onCancel }: Props) {
+  const theme = useTheme();
+
+  // Snapshot of the starting values, kept so we can tell whether anything changed.
+  const [initial] = useState(() => toFormValues(initialValues));
+
+  const [name, setName] = useState(initial.name);
+  const [cuisine, setCuisine] = useState<Cuisine | null>(initial.cuisine);
+  const [priceLevel, setPriceLevel] = useState<PriceLevel | null>(initial.priceLevel);
+  const [neighborhood, setNeighborhood] = useState(initial.neighborhood);
+  const [address, setAddress] = useState(initial.address);
+  const [menuHighlights, setMenuHighlights] = useState(initial.menuHighlights);
+  const [description, setDescription] = useState(initial.description);
+  const [imageUrl, setImageUrl] = useState(initial.imageUrl);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -119,6 +141,23 @@ export function RestaurantForm({ initialValues, submitLabel = 'Save', onSubmit }
 
   // Errors stay hidden until the first submit, then update live as fields are fixed.
   const errors: FormErrors = submitAttempted ? validate(values) : {};
+
+  const dirty = hasChanges(values, initial);
+  // When editing, there is nothing to save until a field changes.
+  // (The add form stays enabled so an empty submit still shows the validation errors.)
+  const saveDisabled = submitting || (initialValues !== undefined && !dirty);
+
+  function handleCancel() {
+    if (!onCancel) return;
+    if (!dirty) {
+      onCancel();
+      return;
+    }
+    Alert.alert('Discard changes?', 'Your unsaved changes will be lost.', [
+      { text: 'Keep editing', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: onCancel },
+    ]);
+  }
 
   async function handleSubmit() {
     setSubmitAttempted(true);
@@ -137,6 +176,9 @@ export function RestaurantForm({ initialValues, submitLabel = 'Save', onSubmit }
         description: description.trim(),
         imageUrl: resolveImageUrl(imageUrl),
       });
+    } catch (e) {
+      // e.g. the server is down. The screen's router.back() never ran, so the user's edits are kept.
+      Alert.alert('Could not save', e instanceof Error ? e.message : 'Something went wrong.');
     } finally {
       setSubmitting(false);
     }
@@ -260,13 +302,27 @@ export function RestaurantForm({ initialValues, submitLabel = 'Save', onSubmit }
         <FieldError message={errors.imageUrl} />
       </View>
 
-      <Pressable
-        onPress={handleSubmit}
-        disabled={submitting}
-        style={[styles.submitButton, submitting && styles.submitButtonDisabled]}
-        accessibilityRole="button">
-        <Text style={styles.submitText}>{submitting ? 'Saving…' : submitLabel}</Text>
-      </Pressable>
+      <View style={styles.buttonRow}>
+        {onCancel && (
+          <Pressable
+            onPress={handleCancel}
+            disabled={submitting}
+            style={[styles.button, styles.cancelButton, { borderColor: theme.backgroundSelected }]}
+            accessibilityRole="button">
+            <ThemedText style={styles.buttonText}>Cancel</ThemedText>
+          </Pressable>
+        )}
+        <Pressable
+          onPress={handleSubmit}
+          disabled={saveDisabled}
+          style={[styles.button, styles.submitButton, saveDisabled && styles.submitButtonDisabled]}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: saveDisabled }}>
+          <Text style={[styles.buttonText, styles.submitText]}>
+            {submitting ? 'Saving…' : submitLabel}
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -326,19 +382,31 @@ const styles = StyleSheet.create({
     color: '#D32F2F',
     fontSize: 13,
   },
-  submitButton: {
-    backgroundColor: '#208AEF',
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+  },
+  button: {
+    flex: 1,
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
-    marginTop: 8,
+  },
+  cancelButton: {
+    borderWidth: 1,
+  },
+  submitButton: {
+    backgroundColor: '#208AEF',
   },
   submitButtonDisabled: {
     opacity: 0.6,
   },
-  submitText: {
-    color: '#fff',
+  buttonText: {
     fontSize: 16,
     fontWeight: '600',
+  },
+  submitText: {
+    color: '#fff',
   },
 });
